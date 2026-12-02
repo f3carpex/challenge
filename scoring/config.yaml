@@ -38,7 +38,7 @@ kotter:
   yellow_days: 7        # 7-15 days since last post = yellow flag
   red_days: 15          # more than 15 days = red flag
   regular_posts: 4
-  lookback_days: 60
+  lookback_days: 90
 
 # Visitors (home region not Carpex) only earn points at Carpex events.
 visitors_carpex_events_only: true
