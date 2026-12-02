@@ -74,6 +74,20 @@ tr.top .rk{color:#111;background:var(--y);text-align:center;border-radius:6px}
 .chips button[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
 #led td{font-size:14px;padding:6px}#ptable .num{white-space:normal}
 #load{padding:40px;text-align:center;color:var(--mute)}
+.flag{display:inline-block;width:14px;height:16px;margin-left:6px;vertical-align:-2px}
+.flag.yellow{color:#e0a800}.flag.red{color:#d93025}
+.kot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px}
+.kcol{border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.kcol h3{font-size:22px;font-style:italic;padding:8px 14px;display:flex;align-items:center;gap:8px}
+.kcol.red h3{background:#d93025;color:#fff}.kcol.yellow h3{background:var(--y);color:#111}
+.kcol h3 small{font:500 14px Barlow,sans-serif;margin-left:auto}
+.krow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;min-height:44px}
+.krow:hover{background:var(--panel)}.krow:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
+.krow b{font-weight:600}.krow span{grid-column:1;color:var(--mute);font-size:14px}
+.krow strong{grid-row:1/3;grid-column:2;font:800 26px/1 "Barlow Condensed",sans-serif;text-align:right}
+.krow strong small{display:block;font:500 12px Barlow,sans-serif;color:var(--mute)}
+.kempty{padding:14px;color:var(--mute);font-size:14px}
+@media(max-width:700px){.kot{grid-template-columns:minmax(0,1fr)}}
 .cta{display:inline-flex;align-items:center;gap:8px;margin-top:22px;background:var(--y);color:#111;font:800 20px "Barlow Condensed",sans-serif;padding:10px 20px;border-radius:8px;text-decoration:none;min-height:44px}
 .cta:hover{filter:brightness(1.07)}.cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .formbox{margin-top:18px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff;max-width:760px}
@@ -110,6 +124,12 @@ tr.top .rk{color:#111;background:var(--y);text-align:center;border-radius:6px}
     <tbody id="rows"><tr><td colspan="8" id="load">Loading…</td></tr></tbody>
   </table></div>
   <p class="note">Tap a PAX to see every point and where it came from.</p>
+</div></section>
+
+<section class="band" id="kotter-watch"><div class="wrap">
+  <h2>Kotter watch</h2>
+  <p class="note" id="kotnote">Regulars we haven't seen in a while. Give them a call.</p>
+  <div class="kot" id="kot"></div>
 </div></section>
 
 <section class="band alt"><div class="wrap">
@@ -163,6 +183,9 @@ const tip=$('tip');
 document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
   tip.textContent=t.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+'px';tip.style.top=(e.clientY+16)+'px'});
 
+const FLAG='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 2h9l-2.5 3.5L12 9H3z" fill="currentColor"/></svg>';
+const md=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function flagHtml(p){if(!p.flag)return '';const t=`Last post ${p.days_since} days ago (${md(p.last)})`;return `<span class="flag ${p.flag}" data-tip="${esc(t)}" role="img" aria-label="${esc(t)}">${FLAG}</span>`}
 function gsum(p,g){return g.c.reduce((a,c)=>a+(p.breakdown[c]||0),0)}
 
 function init(data){
@@ -186,7 +209,7 @@ function init(data){
     $('submit').hidden=false;$('cta').hidden=false;$('formlink').href=fu;
     $('form').src=fu.startsWith('https://docs.google.com/')?fu+(fu.includes('?')?'&':'?')+'embedded=true':fu;
   }
-  renderBoard();renderMonths();renderRules();
+  renderBoard();renderKotter();renderMonths();renderRules();
   window.addEventListener('hashchange',route);route();
 }
 
@@ -197,10 +220,20 @@ function renderBoard(){
   $('rows').innerHTML=list.map(p=>{
     const segs=GROUPS.map(g=>{const v=gsum(p,g);return v?`<span style="width:${v/max*100}%;background:var(${g.v})" data-tip="${esc(g.k)}: ${fmt(v)}"></span>`:''}).join('');
     const dots=MON.map((m,i)=>`<i class="${p.challenges.includes(i+1)?'on':''}" data-tip="${m}: ${p.challenges.includes(i+1)?'complete':'not yet'}"></i>`).join('');
-    return `<tr tabindex="0" data-id="${p.id}" class="${p.rank<=3?'top':''}"><td class="rk">${p.rank}</td><td class="nm">${esc(p.name)}${p.carpex?'':`<span class="vis">${esc(p.home||'Visitor')}</span>`}</td><td class="num tot">${fmt(p.total)}</td><td class="barcell"><div class="bar">${segs}</div></td><td class="num hide-m">${p.posts}</td><td class="num hide-m">${p.qs}</td><td class="num hide-m">${p.aos}</td><td class="dcol"><div class="dots" aria-label="${p.challenges.length} of 12 challenges">${dots}</div></td></tr>`}).join('');
+    return `<tr tabindex="0" data-id="${p.id}" class="${p.rank<=3?'top':''}"><td class="rk">${p.rank}</td><td class="nm">${esc(p.name)}${flagHtml(p)}${p.carpex?'':`<span class="vis">${esc(p.home||'Visitor')}</span>`}</td><td class="num tot">${fmt(p.total)}</td><td class="barcell"><div class="bar">${segs}</div></td><td class="num hide-m">${p.posts}</td><td class="num hide-m">${p.qs}</td><td class="num hide-m">${p.aos}</td><td class="dcol"><div class="dots" aria-label="${p.challenges.length} of 12 challenges">${dots}</div></td></tr>`}).join('');
 }
 $('rows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)location.hash='pax-'+tr.dataset.id});
 $('rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-id]');if(tr)location.hash='pax-'+tr.dataset.id}});
+
+function renderKotter(){
+  const K=D.kotter||{};if(!K.ref){$('kotter-watch').hidden=true;return}
+  $('kotnote').textContent=`Carpex regulars (${K.regular_posts}+ posts in the last ${K.lookback_days} days) who haven't posted lately. Give them a call.`;
+  const col=(fl,title,sub)=>{const list=D.pax.filter(p=>p.flag===fl).sort((a,b)=>b.days_since-a.days_since);
+    return `<div class="kcol ${fl}"><h3>${FLAG.replace('<svg','<svg class="flag" style="margin:0;color:currentColor"')}${esc(title)}<small>${esc(sub)} · ${list.length}</small></h3>${list.length?list.map(p=>`<div class="krow" tabindex="0" data-id="${p.id}"><b>${esc(p.name)}</b><span>Last post ${esc(md(p.last))}${p.last_ao?' at '+esc(p.last_ao):''}</span><strong>${p.days_since}<small>days</small></strong></div>`).join(''):'<div class="kempty">Nobody right now.</div>'}</div>`};
+  $('kot').innerHTML=col('red','Reach out',`${K.red_days+1}+ days`)+col('yellow','Check in',`${K.yellow_days}–${K.red_days} days`);
+}
+$('kot').addEventListener('click',e=>{const r=e.target.closest('[data-id]');if(r)location.hash='pax-'+r.dataset.id});
+$('kot').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-id]');if(r)location.hash='pax-'+r.dataset.id}});
 
 function renderMonths(){
   const byId=new Map(D.pax.map(p=>[p.id,p]));
@@ -232,7 +265,7 @@ function drawDetail(p){
   const shown=led.filter(r=>catF==='all'||r[1]===catF).reverse();
   $('drawer').innerHTML=`<button class="x" aria-label="Close">×</button>
    <span class="tag">#${p.rank} of ${D.pax.length}</span><h2>${esc(p.name)}</h2>
-   <p class="note">${esc(p.carpex?'Carpex':(p.home||'Visitor')+' · visitor')} · ${p.posts} posts · ${p.qs} Qs · ${p.aos} AOs · ID ${p.id}</p>
+   <p class="note">${esc(p.carpex?'Carpex':(p.home||'Visitor')+' · visitor')} · ${p.posts} posts · ${p.qs} Qs · ${p.aos} AOs · ID ${p.id}${p.last?` · last post ${esc(md(p.last))}${flagHtml(p)}`:''}</p>
    <p style="font:800 44px/1 'Barlow Condensed',sans-serif;margin:8px 0">${fmt(p.total)} <span style="font-size:20px">points</span></p>
    <div class="brk">${GROUPS.map(g=>{const v=gsum(p,g);return `<span>${esc(g.k)}</span><div class="track"><span style="width:${v/gmax*100}%;background:var(${g.v})"></span></div><span class="num">${fmt(v)}</span>`}).join('')}</div>
    <h3 style="font-size:20px">Points by month</h3>

@@ -7,7 +7,7 @@ home_region: Carpex
 # Google Form for challenges / CSAUP / Do Epic Shit. Paste the link from the
 # form's Send button (link tab), e.g. https://docs.google.com/forms/d/e/XXXX/viewform
 # Leave blank to hide the Submit section.
-form_url: "https://forms.gle/iV55nh9KJMJm3xEt5"        # PAX whose home region is this get full credit everywhere
+form_url: ""        # PAX whose home region is this get full credit everywhere
 
 points:
   post: 10                 # per attended workout (not awarded to the Q / co-Q)
@@ -31,6 +31,14 @@ milestones:
 
 # Accounts that aren't people (region / placeholder accounts) — never scored
 ignore_pax: ["CARPEX"]
+
+# Kotter watch: flag recent regulars who haven't posted lately (Carpex PAX only).
+# A "regular" posted at least regular_posts times in the last lookback_days.
+kotter:
+  yellow_days: 7        # 7-15 days since last post = yellow flag
+  red_days: 15          # more than 15 days = red flag
+  regular_posts: 4
+  lookback_days: 60
 
 # Visitors (home region not Carpex) only earn points at Carpex events.
 visitors_carpex_events_only: true

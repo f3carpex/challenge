@@ -159,8 +159,9 @@ def score(df, cfg, designations, subs, pax_admin=None):
     P = cfg["points"]; home = cfg["home_region"]; year = int(cfg["year"])
     df = df.copy()
     df["start_date"] = pd.to_datetime(df["start_date"]).dt.strftime("%Y-%m-%d")
-    df = df[df["start_date"].str[:4] == str(year)]
     df = df[~df["f3_name"].isin(cfg.get("ignore_pax", []))]
+    df_all = df
+    df = df[df["start_date"].str[:4] == str(year)]
     people = (df.sort_values("start_date")
                 .groupby("user_id").agg(name=("f3_name", "last"), home=("home_region_name", "last")))
     posts = build_posts(df, cfg, designations)
@@ -315,6 +316,24 @@ def score(df, cfg, designations, subs, pax_admin=None):
         ledger.pop(uid, None)
     done = {k: v for k, v in done.items() if k[0] not in hidden}
 
+    # ------------- Kotter watch (last post, from all history incl. prior year)
+    K = cfg.get("kotter", {})
+    seen = df_all[~df_all["excluded_from_stats"].map(flag)] if "excluded_from_stats" in df_all else df_all
+    ref = date.fromisoformat(str(seen["start_date"].max()))
+    window = (ref - timedelta(days=int(K.get("lookback_days", 60)))).isoformat()
+    last_rows = seen.sort_values("start_date").groupby("user_id").tail(1).set_index("user_id")
+    recent = seen[seen["start_date"] > window].groupby("user_id")["start_date"].nunique()
+    kot = {}
+    for uid, r in last_rows.iterrows():
+        days = (ref - date.fromisoformat(r["start_date"])).days
+        reg = int(recent.get(uid, 0)) >= int(K.get("regular_posts", 4))
+        fl = None
+        if reg and days > int(K.get("red_days", 15)):
+            fl = "red"
+        elif reg and days >= int(K.get("yellow_days", 7)):
+            fl = "yellow"
+        kot[int(uid)] = dict(last=r["start_date"], days=days, last_ao=str(r.get("ao_name") or ""), flag=fl)
+
     # ------------- assemble output
     cats = ["post", "q", "q_outside", "new_ao", "milestone", "convergence", "csaup", "challenge", "des", "adjustment"]
     pax = []
@@ -331,6 +350,9 @@ def score(df, cfg, designations, subs, pax_admin=None):
             qs=sum(1 for p in ps if p["workout"] and p["is_q"]),
             aos=len({p["aokey"] for p in ps if p["aokey"]}),
             challenges=sorted(m for (u, m) in done if u == uid),
+            last=kot.get(int(uid), {}).get("last"), days_since=kot.get(int(uid), {}).get("days"),
+            last_ao=kot.get(int(uid), {}).get("last_ao"),
+            flag=(kot.get(int(uid), {}).get("flag") if people.loc[uid, "home"] == home else None),
             breakdown=bd,
         ))
     pax.sort(key=lambda x: (-x["total"], x["name"]))
@@ -348,6 +370,7 @@ def score(df, cfg, designations, subs, pax_admin=None):
         year=year, through=through, region=home, points=P,
         form_url=str(cfg.get("form_url") or "").strip(),
         milestones=cfg["milestones"], pax=pax, monthly=monthly,
+        kotter=dict(ref=ref.isoformat(), **{k: K.get(k) for k in ("yellow_days", "red_days", "regular_posts", "lookback_days")}),
         ledger={str(k): v for k, v in ledger.items()},
         stats=dict(raw_rows=int(len(df)), posts_after_dedupe=len(posts),
                    events=int(df["event_id"].nunique()),
@@ -377,6 +400,15 @@ def parse_day(d, ts, year):
     return f"{year}-12-31"
 
 
+# Friendly labels people can pick in the sheet's dropdown -> internal names
+DESIGNATION_ALIASES = {
+    "12_days": "twelve_days", "12_days_of_christmas": "twelve_days", "twelve_days_of_christmas": "twelve_days",
+    "timed_mile": "timed_mile", "mile": "timed_mile",
+    "murph": "murph", "csaup": "csaup", "convergence": "convergence",
+    "exclude": "exclude", "dont_count": "exclude", "include": "include", "count_anyway": "include",
+}
+
+
 def load_designations(admin):
     D = defaultdict(set)
     if not admin.empty:
@@ -384,7 +416,9 @@ def load_designations(admin):
         for _, r in admin.iterrows():
             if pd.isna(r.get("event_id")) or pd.isna(r.get("designation")):
                 continue
-            D[str(r["designation"]).strip().lower()].add(int(float(r["event_id"])))
+            key = re.sub(r"[^a-z0-9]+", "_", str(r["designation"]).strip().lower()).strip("_")
+            key = DESIGNATION_ALIASES.get(key, key)
+            D[key].add(int(float(r["event_id"])))
     return D
 
 
