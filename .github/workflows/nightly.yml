@@ -43,6 +43,7 @@ jobs:
           --table-prefix "${{ vars.BQ_TABLE_PREFIX }}"
           --admin-events "${{ vars.ADMIN_EVENTS_CSV_URL }}"
           --submissions "${{ vars.SUBMISSIONS_CSV_URL }}"
+          --pax-admin "${{ vars.PAX_ADMIN_CSV_URL }}"
 
       - name: Save standings to the repo (history)
         continue-on-error: true      # never block publishing the site
@@ -60,7 +61,7 @@ jobs:
           echo "Could not save history this run; the site still publishes."
 
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: deploy
