@@ -45,12 +45,19 @@ jobs:
           --submissions "${{ vars.SUBMISSIONS_CSV_URL }}"
 
       - name: Save standings to the repo (history)
+        continue-on-error: true      # never block publishing the site
         run: |
           git config user.name "carpex-points-bot"
           git config user.email "actions@users.noreply.github.com"
           git add site/data/leaderboard.json
-          git diff --cached --quiet || git commit -m "Standings update $(date -u +%F)"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "Standings update $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          echo "Could not save history this run; the site still publishes."
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
