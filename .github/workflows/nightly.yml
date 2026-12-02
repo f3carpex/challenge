@@ -1,0 +1,60 @@
+name: Nightly points update
+
+on:
+  schedule:
+    - cron: "17 9 * * *"      # 4:17 AM Eastern (5:17 during daylight time)
+  workflow_dispatch: {}        # "Run workflow" button for an on-demand refresh
+  push:
+    branches: [main]
+    paths: ["site/**", "scoring/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  score-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Score the season
+        run: >
+          python scoring/score.py --bigquery
+          --table-prefix "${{ vars.BQ_TABLE_PREFIX }}"
+          --admin-events "${{ vars.ADMIN_EVENTS_CSV_URL }}"
+          --submissions "${{ vars.SUBMISSIONS_CSV_URL }}"
+
+      - name: Save standings to the repo (history)
+        run: |
+          git config user.name "carpex-points-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add site/data/leaderboard.json
+          git diff --cached --quiet || git commit -m "Standings update $(date -u +%F)"
+          git push
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
