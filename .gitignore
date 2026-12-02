@@ -1,0 +1,4 @@
+# Raw attendance stays out of the public repo
+data/attendance*.csv
+__pycache__/
+*.pyc
