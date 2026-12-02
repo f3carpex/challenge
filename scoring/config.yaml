@@ -7,7 +7,7 @@ home_region: Carpex
 # Google Form for challenges / CSAUP / Do Epic Shit. Paste the link from the
 # form's Send button (link tab), e.g. https://docs.google.com/forms/d/e/XXXX/viewform
 # Leave blank to hide the Submit section.
-form_url: ""        # PAX whose home region is this get full credit everywhere
+form_url: "https://forms.gle/iV55nh9KJMJm3xEt5"        # PAX whose home region is this get full credit everywhere
 
 points:
   post: 10                 # per attended workout (not awarded to the Q / co-Q)
