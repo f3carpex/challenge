@@ -186,7 +186,7 @@ function renderMonths(){
 
 function renderRules(){
   const P=D.points,ms=D.milestones.tiers;
-  const rows=[['Workout post',P.post+' per event'],['Q or co-Q',P.q+' per Q'],['Q outside Carpex','+'+P.q_outside_bonus],['Posting milestone',Object.entries(ms).map(([k,v])=>k+' = '+fmt(v)).join(' · ')],['New AO',P.new_ao+' each, once per AO'],['Convergence / CSAUP',P.convergence+' / '+P.csaup],['Monthly challenge',P.monthly_challenge+' per month'],['Do Epic Shit','up to 1,000, approved']];
+  const rows=[['Workout post',P.post+' per event'],['Q or co-Q',P.q+' per Q'],...(P.q_outside_bonus?[['Q outside Carpex','+'+P.q_outside_bonus]]:[]),['Posting milestone',Object.entries(ms).map(([k,v])=>k+' = '+fmt(v)).join(' · ')],['New AO',P.new_ao+' each, once per AO'],['Convergence / CSAUP',P.convergence+' / '+P.csaup],['Monthly challenge',P.monthly_challenge+' per month'],['Do Epic Shit','up to 1,000, approved']];
   $('ptable').innerHTML=rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td></tr>`).join('');
   $('foot').textContent=`Scored ${fmt(D.stats.raw_rows)} attendance rows into ${fmt(D.stats.posts_after_dedupe)} posts. Last run ${new Date(D.generated).toLocaleString('en-US')}.`;
 }
@@ -207,7 +207,7 @@ function drawDetail(p){
   const shown=led.filter(r=>catF==='all'||r[1]===catF).reverse();
   $('drawer').innerHTML=`<button class="x" aria-label="Close">×</button>
    <span class="tag">#${p.rank} of ${D.pax.length}</span><h2>${esc(p.name)}</h2>
-   <p class="note">${esc(p.carpex?'Carpex':(p.home||'Visitor')+' · visitor')} · ${p.posts} posts · ${p.qs} Qs · ${p.aos} AOs</p>
+   <p class="note">${esc(p.carpex?'Carpex':(p.home||'Visitor')+' · visitor')} · ${p.posts} posts · ${p.qs} Qs · ${p.aos} AOs · ID ${p.id}</p>
    <p style="font:800 44px/1 'Barlow Condensed',sans-serif;margin:8px 0">${fmt(p.total)} <span style="font-size:20px">points</span></p>
    <div class="brk">${GROUPS.map(g=>{const v=gsum(p,g);return `<span>${esc(g.k)}</span><div class="track"><span style="width:${v/gmax*100}%;background:var(${g.v})"></span></div><span class="num">${fmt(v)}</span>`}).join('')}</div>
    <h3 style="font-size:20px">Points by month</h3>
