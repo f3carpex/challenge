@@ -1,0 +1,87 @@
+# Carpex Points — scoring rules
+# Change a number here and the next nightly run re-scores the whole year.
+
+year: 2026                 # set to 2027 for the live season
+home_region: Carpex
+
+# Google Form for challenges / CSAUP / Do Epic Shit. Paste the link from the
+# form's Send button (link tab), e.g. https://docs.google.com/forms/d/e/XXXX/viewform
+# Leave blank to hide the Submit section.
+form_url: ""        # PAX whose home region is this get full credit everywhere
+
+points:
+  post: 10                 # per attended workout (not awarded to the Q / co-Q)
+  q: 50                    # per Q or co-Q (replaces the post points)
+  q_outside_bonus: 0       # extra when a Carpex PAX Qs outside Carpex (0 = off)
+  new_ao: 25               # first post at an AO in the year, once per AO
+  convergence: 100
+  csaup: 150               # an event that is both pays 150, not 250
+  monthly_challenge: 250
+
+# Posting milestones: posts in the year (Qs count toward the total).
+# mode "highest" = you hold the top tier you've reached (150 posts = 500 total).
+# mode "cumulative" = every tier adds up (150 posts = 250 + 500).
+milestones:
+  mode: highest
+  tiers:
+    100: 250
+    150: 500
+    200: 750
+    250: 1000
+
+# Accounts that aren't people (region / placeholder accounts) — never scored
+ignore_pax: ["CARPEX"]
+
+# Visitors (home region not Carpex) only earn points at Carpex events.
+visitors_carpex_events_only: true
+
+# Read CSAUP / convergence straight from F3 event tags & types,
+# in addition to events you designate in the admin sheet.
+auto_detect:
+  csaup: true
+  convergence: true
+
+# Event types that are not workouts (no post/Q points, don't count toward milestones)
+non_workout_types: ["2ndF", "3rdF", "QSource", "Social", "Book Study"]
+
+# How duplicate logs are recognized (see README "Duplicate logs")
+downrange:
+  wildcard_aos: ["#downrange", "Downrange", "Down Range", "Downrange - Other",
+                 "Downrange - no f3nation app", "CSAUPs, OTB, and Downrange"]
+  target_prefix: "Downrange - "          # "Downrange - Peak City" => workout was in Peak City
+# Channels that hold many different events; never count as an AO for "New AO"
+not_real_aos: ["#1stf-convergence", "#running", "1stF Events", "2ndF", "2ndF Beer Den",
+               "2ndF: Book Club", "3rdF - Men on a Mission", "3rdF Events",
+               "3rdF: Feed the Vets", "Q Source", "Pop-Up", "To Be Determined"]
+
+# Monthly challenges. Every month can also be completed by an approved form submission.
+# auto rules: min_posts (n), min_posts_of_types (n, types), event_name_posts (n, contains),
+#             designated (designation from admin sheet), streak (days)
+monthly_challenges:
+  1:  {name: "Break the Ice", desc: "Post at least 15 times",
+       auto: [{rule: min_posts, n: 15}]}
+  2:  {name: "Brotherly Runs (or Rucks)", desc: "5K, run with a new PAX, or date with your M + pic",
+       auto: []}
+  3:  {name: "New Heights", desc: "Hill Climb Challenge, 10,000 ft",
+       auto: []}
+  4:  {name: "PAX Madness", desc: "Bracket — all participants achieve",
+       auto: []}
+  5:  {name: "Murph Madness", desc: "Complete Murph, scaled or RX",
+       auto: [{rule: designated, designation: murph}]}
+  6:  {name: "Tracking Summer", desc: "2 Ovaltime workouts + the timed mile",
+       auto: [{rule: event_name_posts, n: 2, contains: "ovaltime"},
+              {rule: designated, designation: timed_mile}]}
+  7:  {name: "1776 Challenge", desc: "1,776 workout + 1,776 reps per week",
+       auto: []}
+  8:  {name: "Iron Sharpens Iron", desc: "5 low impact / limited run workouts",
+       auto: [{rule: min_posts_of_types, n: 5,
+               types: ["Limited Run Bootcamp", "Mobility", "Ruck", "Run/Walk/Rucks",
+                       "Swimming", "Bike", "Paddleboarding"]}]}
+  9:  {name: "Do You Remember?", desc: "21 1st F activities (ECs + beatdowns)",
+       auto: [{rule: min_posts, n: 21}]}
+  10: {name: "Conquer the Unknown", desc: "Obstacle and functional fitness",
+       auto: []}
+  11: {name: "Give Thanks, Give Miles", desc: "Build mileage, complete a Turkey Trot",
+       auto: []}
+  12: {name: "12 Days of Fitness", desc: "12 consecutive days + 12 Days of Christmas beatdown",
+       auto: [{rule: streak, days: 12}, {rule: designated, designation: twelve_days}]}
