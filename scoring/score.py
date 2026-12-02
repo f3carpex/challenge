@@ -155,7 +155,7 @@ def build_posts(df, cfg, designations):
 
 
 # ---------------------------------------------------------------- scoring
-def score(df, cfg, designations, subs):
+def score(df, cfg, designations, subs, pax_admin=None):
     P = cfg["points"]; home = cfg["home_region"]; year = int(cfg["year"])
     df = df.copy()
     df["start_date"] = pd.to_datetime(df["start_date"]).dt.strftime("%Y-%m-%d")
@@ -186,7 +186,7 @@ def score(df, cfg, designations, subs):
                 n_posts += 1
                 if p["is_q"]:
                     ledger[uid].append([p["date"], "q", P["q"], label])
-                    if p["is_home"] and p["venue"] != home:
+                    if P["q_outside_bonus"] and p["is_home"] and p["venue"] != home:
                         ledger[uid].append([p["date"], "q_outside", P["q_outside_bonus"], label])
                 else:
                     ledger[uid].append([p["date"], "post", P["post"], label])
@@ -289,6 +289,32 @@ def score(df, cfg, designations, subs):
         ledger[uid].append([d, "challenge", P["monthly_challenge"],
                             f'{MONTHS[m]}: {ch["name"]}' + (" (form)" if how == "form" else "")])
 
+    # ------------- admin: rename / hide PAX
+    hidden = set()
+    if pax_admin is not None and not pax_admin.empty:
+        pa = pax_admin.rename(columns=lambda c: re.sub(r"[^a-z0-9]+", "_", c.strip().lower()).strip("_"))
+        name_ids = defaultdict(set)
+        for uid, row in people.iterrows():
+            name_ids[norm(row["name"])].add(int(uid))
+        for _, r in pa.iterrows():
+            uid = r.get("user_id")
+            if pd.isna(uid) or str(uid).strip() == "":
+                ids = name_ids.get(norm(r.get("f3_name")), set())
+                if len(ids) != 1:
+                    unmatched.append(f'{r.get("f3_name")} (PAX tab)'); continue
+                uid = next(iter(ids))
+            uid = int(float(uid))
+            if uid not in people.index:
+                continue
+            if str(r.get("hide", "")).strip().lower() in ("y", "yes", "true", "1", "x"):
+                hidden.add(uid)
+            dn = r.get("display_name")
+            if not pd.isna(dn) and str(dn).strip():
+                people.loc[uid, "name"] = str(dn).strip()
+    for uid in hidden:
+        ledger.pop(uid, None)
+    done = {k: v for k, v in done.items() if k[0] not in hidden}
+
     # ------------- assemble output
     cats = ["post", "q", "q_outside", "new_ao", "milestone", "convergence", "csaup", "challenge", "des", "adjustment"]
     pax = []
@@ -369,6 +395,7 @@ def main():
     ap.add_argument("--table-prefix", default="", help="e.g. myproject.mydataset")
     ap.add_argument("--admin-events", default="", help="CSV path or published Sheet CSV URL")
     ap.add_argument("--submissions", default="", help="CSV path or published Sheet CSV URL")
+    ap.add_argument("--pax-admin", default="", help="CSV path or published Sheet CSV URL (rename / hide PAX)")
     ap.add_argument("--year", type=int)
     ap.add_argument("--out", default=str(ROOT / "site" / "data" / "leaderboard.json"))
     args = ap.parse_args()
@@ -376,7 +403,8 @@ def main():
     cfg = yaml.safe_load(open(args.config))
     if args.year: cfg["year"] = args.year
     df = load_attendance(args, cfg)
-    out = score(df, cfg, load_designations(read_table(args.admin_events)), read_table(args.submissions))
+    out = score(df, cfg, load_designations(read_table(args.admin_events)), read_table(args.submissions),
+                read_table(args.pax_admin))
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     json.dump(out, open(args.out, "w"), separators=(",", ":"))
     s = out["stats"]
