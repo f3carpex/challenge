@@ -346,6 +346,7 @@ def score(df, cfg, designations, subs, pax_admin=None):
     return dict(
         generated=datetime.now(timezone.utc).isoformat(timespec="minutes"),
         year=year, through=through, region=home, points=P,
+        form_url=str(cfg.get("form_url") or "").strip(),
         milestones=cfg["milestones"], pax=pax, monthly=monthly,
         ledger={str(k): v for k, v in ledger.items()},
         stats=dict(raw_rows=int(len(df)), posts_after_dedupe=len(posts),
