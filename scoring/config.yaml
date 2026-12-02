@@ -7,7 +7,7 @@ home_region: Carpex        # PAX whose home region is this get full credit every
 points:
   post: 10                 # per attended workout (not awarded to the Q / co-Q)
   q: 50                    # per Q or co-Q (replaces the post points)
-  q_outside_bonus: 50      # extra when a Carpex PAX Qs outside Carpex
+  q_outside_bonus: 0      # extra when a Carpex PAX Qs outside Carpex
   new_ao: 25               # first post at an AO in the year, once per AO
   convergence: 100
   csaup: 150               # an event that is both pays 150, not 250
@@ -17,7 +17,7 @@ points:
 # mode "highest" = you hold the top tier you've reached (150 posts = 500 total).
 # mode "cumulative" = every tier adds up (150 posts = 250 + 500).
 milestones:
-  mode: highest
+  mode: cumulative
   tiers:
     100: 250
     150: 500
