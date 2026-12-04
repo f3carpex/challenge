@@ -1,8 +1,9 @@
 name: Nightly points update
 
 on:
-  schedule:
-    - cron: "17 9 * * *"      # 4:17 AM Eastern (5:17 during daylight time)
+  schedule:                    # times are UTC
+    - cron: "17 10 * * *"     # 5:17 AM Eastern (6:17 in summer), after the 3:30 AM BigQuery copy
+    - cron: "17 16 * * *"     # 8:17 AM Eastern (9:17 in summer), second pass
   workflow_dispatch: {}        # "Run workflow" button for an on-demand refresh
   push:
     branches: [main]
