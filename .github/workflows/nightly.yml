@@ -1,16 +1,15 @@
 name: Nightly points update
 
 on:
-  schedule:                    # times are UTC
-    - cron: "17 10 * * *"     # 5:17 AM Eastern (6:17 in summer), after the 3:30 AM BigQuery copy
-    - cron: "17 16 * * *"     # 8:17 AM Eastern (9:17 in summer), second pass
+  schedule:                    # times are UTC; GitHub often starts these late,
+    - cron: "17 */2 * * *"    # so running every 2 hours keeps the board within a few hours of the 3:30 AM copy
   workflow_dispatch: {}        # "Run workflow" button for an on-demand refresh
   push:
     branches: [main]
     paths: ["site/**", "scoring/**"]
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
   actions: read
@@ -43,21 +42,6 @@ jobs:
           --admin-events "${{ vars.ADMIN_EVENTS_CSV_URL }}"
           --submissions "${{ vars.SUBMISSIONS_CSV_URL }}"
           --pax-admin "${{ vars.PAX_ADMIN_CSV_URL }}"
-
-      - name: Save standings to the repo (history)
-        continue-on-error: true      # never block publishing the site
-        run: |
-          git config user.name "carpex-points-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add site/data/leaderboard.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Standings update $(date -u +%F)"
-          for i in 1 2 3; do
-            git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push && exit 0
-            git rebase --abort 2>/dev/null || true
-            sleep 5
-          done
-          echo "Could not save history this run; the site still publishes."
 
       - uses: actions/configure-pages@v5
       - name: Package the site
