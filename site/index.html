@@ -80,7 +80,7 @@ tr.top .rk{color:#111;background:var(--y);text-align:center;border-radius:6px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
 .pmap{position:relative;height:360px;border-top:1px dashed #333;border-bottom:1px dashed #333}
 .pmap .stamp{position:absolute;width:76px;margin:-38px 0 0 -38px}
-.pmap .ncomp{position:absolute;right:4px;top:6px;font:800 13px "Barlow Condensed",sans-serif;color:#777}
+.pmap .ncomp{position:absolute;left:2px;bottom:4px;font:800 13px "Barlow Condensed",sans-serif;color:#777}
 .stamp{aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:9px;border:2px dashed #4a4a4a;color:#8a8a8a}
 .stamp .sn{font:800 14px/1 "Barlow Condensed",sans-serif;overflow-wrap:normal}
 .stamp .sd{font:600 11px/1 Barlow,sans-serif}
@@ -274,23 +274,24 @@ function route(){
 function passportHtml(p){
   const A=D.passport_aos||[];if(!A.length)return '';
   const got=p.passport||{},n=A.filter(a=>got[a.key]).length;
-  const geo=A.every(a=>a.lat!=null&&a.lon!=null)&&A.length>1;
+  const G=A.filter(a=>a.lat!=null&&a.lon!=null),geo=G.length>1,NG=geo?A.filter(a=>a.lat==null||a.lon==null):[];
   const rot=k=>{let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))|0;return (Math.abs(h)%15)-7};
   const st=a=>{const d=got[a.key];const tip=d?`${a.name}: first post ${md(d)}`:`${a.name}: not yet`;
     return `<div class="stamp${d?' on':''}" data-key="${esc(a.key)}" style="--r:${rot(a.key)}deg" data-tip="${esc(tip)}" role="img" aria-label="${esc(tip)}"><span class="sn" style="font-size:${Math.max(9,Math.min(14,Math.floor(56/(Math.max(...a.name.split(/\s+/).map(w=>w.length))*0.5))))}px">${esc(a.name)}</span><span class="sd">${d?esc(md(d)):'—'}</span></div>`};
   return `<div class="pass"><div class="passhead"><h3>AO passport</h3><b>${n} <small>of ${A.length} ${esc(D.region||'')} AOs</small></b></div>
-   <div class="${geo?'pmap':'pgrid'}" id="pmap">${geo?'<span class="ncomp">N ↑</span>':''}${A.map(st).join('')}</div>
+   <div class="${geo?'pmap':'pgrid'}" id="pmap">${geo?'<span class="ncomp">N ↑</span>':''}${(geo?G:A).map(st).join('')}</div>
+   ${NG.length?`<p class="passnote" style="margin-top:12px">No fixed location</p><div class="pgrid" style="margin-top:6px">${NG.map(st).join('')}</div>`:''}
    <p class="passnote">Stamped AOs show the date of ${esc(p.name)}'s first post there in ${D.year}.</p></div>`;
 }
 function layoutPassport(){
   const box=$('pmap');if(!box||!box.classList.contains('pmap'))return;
-  const A=D.passport_aos,W=box.clientWidth,H=box.clientHeight,pad=42,R=40;
+  const A=D.passport_aos.filter(a=>a.lat!=null&&a.lon!=null),W=box.clientWidth,H=box.clientHeight,pad=42,R=40;
   const mlat=A.reduce((s,a)=>s+a.lat,0)/A.length,k=Math.cos(mlat*Math.PI/180);
   const xs=A.map(a=>a.lon*k),ys=A.map(a=>-a.lat);
   const [x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
   const sc=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1));
   const ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
-  const P=A.map((a,i)=>({x:ox+(xs[i]-x0)*sc,y:oy+(ys[i]-y0)*sc}));
+  const P=A.map((a,i)=>({x:ox+(xs[i]-x0)*sc+Math.cos(i*2.4)*3,y:oy+(ys[i]-y0)*sc+Math.sin(i*2.4)*3}));
   for(let it=0;it<300;it++){for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
       let dx=P[j].x-P[i].x,dy=P[j].y-P[i].y,d=Math.hypot(dx,dy)||0.01;
       if(d<2*R){const m=(2*R-d)/2;dx/=d;dy/=d;P[i].x-=dx*m;P[i].y-=dy*m;P[j].x+=dx*m;P[j].y+=dy*m}}
