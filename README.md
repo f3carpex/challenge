@@ -57,16 +57,27 @@ In the same Sheet, add a tab **Event designations** with columns `event_id, desi
 | `twelve_days` | attending is part of December |
 | `exclude` / `include` | force an event out of / back into scoring |
 
+Make the designation column a dropdown: select the column (below the header), then **Data → Data validation → Add rule → Dropdown** with the options `Murph`, `Timed Mile`, `12 Days`, `CSAUP`, `Convergence`, `Exclude`, `Include`. Friendly labels and the lowercase names above both work.
+
 Find an event's ID in BigQuery:
 ```sql
 SELECT id, start_date, ao_name, name FROM `project.dataset.event_info`
 WHERE region_name = 'Carpex' AND start_date BETWEEN '2027-05-24' AND '2027-05-31'
 ```
 
-### 5. Publish both tabs as CSV
+### 4b. Admin sheet: PAX (rename or hide)
+Add a tab **PAX** with columns `user_id, f3_name, display_name, hide`. One row per PAX you want to change:
+- **display_name**: what the board shows instead of their F3 app name.
+- **hide**: `Yes` removes them from the board and the monthly challenge lists.
+- Identify the PAX by **f3_name** (their name as it shows on the board now) or by **user_id** (shown as "ID" when you tap a PAX on the board). Use user_id when two PAX share a name, or once you've renamed someone.
+
+Changes show up after the next nightly run, or right away with **Actions → Run workflow**.
+
+### 5. Publish the tabs as CSV
 **File → Share → Publish to web**, pick the tab, choose **CSV**, copy the link. Add repo variables:
 - `SUBMISSIONS_CSV_URL` = Form Responses tab link
 - `ADMIN_EVENTS_CSV_URL` = Event designations tab link
+- `PAX_ADMIN_CSV_URL` = PAX tab link
 
 (Anyone with those links can read those tabs. Keep phone numbers and emails off the form.)
 
@@ -86,7 +97,7 @@ cd site && python -m http.server   # open http://localhost:8000
 
 ## How scoring works
 
-- **Post** 10 · **Q / co-Q** 50 instead of the 10 · **Q outside Carpex** +50 (Carpex PAX only)
+- **Post** 10 · **Q / co-Q** 50 instead of the 10 (anywhere) · optional **Q outside Carpex** bonus via `q_outside_bonus` (currently 0)
 - **Milestones**: highest tier reached (`milestones.mode: cumulative` to add tiers instead). Qs count toward the post total.
 - **New AO** 25 the first time a PAX posts at an AO in the year, any region.
 - **Convergence / CSAUP** 100 / 150 on top of the post points; an event that is both pays 150.
@@ -115,3 +126,6 @@ Two genuinely different workouts the same day (005 then Shakin not Stirred) both
 | Feb, Mar, Apr, Jul, Oct, Nov | form only |
 
 Any month can also be completed by an approved form entry.
+
+### AO passport
+Each PAX's panel shows every Carpex AO that held a workout this year as a stamp; it fills in yellow with the date of their first post there. Downrange AOs aren't shown. With `location_latitude` / `location_longitude` in the scheduled query, stamps sit in their map positions; without them, they're laid out as a passport page.
