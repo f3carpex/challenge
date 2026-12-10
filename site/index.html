@@ -74,6 +74,18 @@ tr.top .rk{color:#111;background:var(--y);text-align:center;border-radius:6px}
 .chips button[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
 #led td{font-size:14px;padding:6px}#ptable .num{white-space:normal}
 #load{padding:40px;text-align:center;color:var(--mute)}
+.pass{background:#121212;color:#eee;border:3px solid var(--y);border-radius:12px;padding:14px 14px 12px;margin:18px 0;background-image:radial-gradient(#ffffff0d 1px,transparent 1px);background-size:14px 14px}
+.passhead{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.passhead h3{font-size:22px;font-style:italic;color:var(--y)}
+.passhead b{margin-left:auto;font:800 26px/1 "Barlow Condensed",sans-serif}.passhead b small{font:500 13px Barlow,sans-serif;color:#aaa}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.pmap{position:relative;height:360px;border-top:1px dashed #333;border-bottom:1px dashed #333}
+.pmap .stamp{position:absolute;width:76px;margin:-38px 0 0 -38px}
+.pmap .ncomp{position:absolute;right:4px;top:6px;font:800 13px "Barlow Condensed",sans-serif;color:#777}
+.stamp{aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:9px;border:2px dashed #4a4a4a;color:#8a8a8a}
+.stamp .sn{font:800 14px/1 "Barlow Condensed",sans-serif;overflow-wrap:normal}
+.stamp .sd{font:600 11px/1 Barlow,sans-serif}
+.stamp.on{background:var(--y);color:#111;border:0;box-shadow:inset 0 0 0 3px #111,inset 0 0 0 5px var(--y),inset 0 0 0 6px #111;transform:rotate(var(--r,0deg))}
+.passnote{color:#9a9a9a;font-size:13px;margin:10px 0 0}
 .flag{display:inline-block;width:14px;height:16px;margin-left:6px;vertical-align:-2px}
 .flag.yellow{color:#e0a800}.flag.red{color:#d93025}
 .kot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px}
@@ -155,7 +167,7 @@ tr.top .rk{color:#111;background:var(--y);text-align:center;border-radius:6px}
   <div class="rules">
     <table><tbody id="ptable"></tbody></table>
     <div class="note">
-      <p><b>Posts and Qs.</b> 10 points per workout attended. A Q or co-Q earns 50 instead of the 10; a Carpex PAX who Qs in another region earns 50 more. Two workouts in one day both count.</p>
+      <p id="pqtext"><b>Posts and Qs.</b> Points per workout attended; a Q or co-Q earns the Q points instead. Two workouts in one day both count.</p>
       <p><b>Visitors.</b> PAX from other regions appear on the board and earn points at Carpex events.</p>
       <p><b>Duplicate logs.</b> A workout logged twice (a “Downrange” backblast plus the host region’s, or a shared AO logged by both regions) counts once.</p>
       <p><b>Milestones</b> pay the highest tier reached in the year. Qs count toward the post total.</p>
@@ -246,6 +258,7 @@ function renderRules(){
   const P=D.points,ms=D.milestones.tiers;
   const rows=[['Workout post',P.post+' per event'],['Q or co-Q',P.q+' per Q'],...(P.q_outside_bonus?[['Q outside Carpex','+'+P.q_outside_bonus]]:[]),['Posting milestone',Object.entries(ms).map(([k,v])=>k+' = '+fmt(v)).join(' · ')],['New AO',P.new_ao+' each, once per AO'],['Convergence / CSAUP',P.convergence+' / '+P.csaup],['Monthly challenge',P.monthly_challenge+' per month'],['Do Epic Shit','up to 1,000, approved']];
   $('ptable').innerHTML=rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td></tr>`).join('');
+  $('pqtext').innerHTML=`<b>Posts and Qs.</b> ${fmt(P.post)} points per workout attended. A Q or co-Q earns ${fmt(P.q)} instead of the ${fmt(P.post)}${P.q_outside_bonus?`; a Carpex PAX who Qs in another region earns ${fmt(P.q_outside_bonus)} more`:', wherever the workout is'}. Two workouts in one day both count.`;
   $('foot').textContent=`Scored ${fmt(D.stats.raw_rows)} attendance rows into ${fmt(D.stats.posts_after_dedupe)} posts. Last run ${new Date(D.generated).toLocaleString('en-US')}.`;
 }
 
@@ -256,6 +269,33 @@ function route(){
   if(!m){dr.classList.remove('open');sc.classList.remove('open');dr.setAttribute('aria-hidden','true');return}
   const p=D.pax.find(x=>x.id===+m[1]);if(!p){location.hash='';return}
   catF='all';drawDetail(p);dr.classList.add('open');sc.classList.add('open');dr.setAttribute('aria-hidden','false');dr.querySelector('.x').focus();
+}
+
+function passportHtml(p){
+  const A=D.passport_aos||[];if(!A.length)return '';
+  const got=p.passport||{},n=A.filter(a=>got[a.key]).length;
+  const geo=A.every(a=>a.lat!=null&&a.lon!=null)&&A.length>1;
+  const rot=k=>{let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))|0;return (Math.abs(h)%15)-7};
+  const st=a=>{const d=got[a.key];const tip=d?`${a.name}: first post ${md(d)}`:`${a.name}: not yet`;
+    return `<div class="stamp${d?' on':''}" data-key="${esc(a.key)}" style="--r:${rot(a.key)}deg" data-tip="${esc(tip)}" role="img" aria-label="${esc(tip)}"><span class="sn" style="font-size:${Math.max(9,Math.min(14,Math.floor(56/(Math.max(...a.name.split(/\s+/).map(w=>w.length))*0.5))))}px">${esc(a.name)}</span><span class="sd">${d?esc(md(d)):'—'}</span></div>`};
+  return `<div class="pass"><div class="passhead"><h3>AO passport</h3><b>${n} <small>of ${A.length} ${esc(D.region||'')} AOs</small></b></div>
+   <div class="${geo?'pmap':'pgrid'}" id="pmap">${geo?'<span class="ncomp">N ↑</span>':''}${A.map(st).join('')}</div>
+   <p class="passnote">Stamped AOs show the date of ${esc(p.name)}'s first post there in ${D.year}.</p></div>`;
+}
+function layoutPassport(){
+  const box=$('pmap');if(!box||!box.classList.contains('pmap'))return;
+  const A=D.passport_aos,W=box.clientWidth,H=box.clientHeight,pad=42,R=40;
+  const mlat=A.reduce((s,a)=>s+a.lat,0)/A.length,k=Math.cos(mlat*Math.PI/180);
+  const xs=A.map(a=>a.lon*k),ys=A.map(a=>-a.lat);
+  const [x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+  const sc=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1));
+  const ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
+  const P=A.map((a,i)=>({x:ox+(xs[i]-x0)*sc,y:oy+(ys[i]-y0)*sc}));
+  for(let it=0;it<300;it++){for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+      let dx=P[j].x-P[i].x,dy=P[j].y-P[i].y,d=Math.hypot(dx,dy)||0.01;
+      if(d<2*R){const m=(2*R-d)/2;dx/=d;dy/=d;P[i].x-=dx*m;P[i].y-=dy*m;P[j].x+=dx*m;P[j].y+=dy*m}}
+    for(const q of P){q.x=Math.max(R,Math.min(W-R,q.x));q.y=Math.max(R,Math.min(H-R,q.y))}}
+  box.querySelectorAll('.stamp').forEach((el,i)=>{el.style.left=P[i].x+'px';el.style.top=P[i].y+'px'});
 }
 function drawDetail(p){
   const led=(D.ledger[p.id]||[]).slice();
@@ -268,11 +308,13 @@ function drawDetail(p){
    <p class="note">${esc(p.carpex?'Carpex':(p.home||'Visitor')+' · visitor')} · ${p.posts} posts · ${p.qs} Qs · ${p.aos} AOs · ID ${p.id}${p.last?` · last post ${esc(md(p.last))}${flagHtml(p)}`:''}</p>
    <p style="font:800 44px/1 'Barlow Condensed',sans-serif;margin:8px 0">${fmt(p.total)} <span style="font-size:20px">points</span></p>
    <div class="brk">${GROUPS.map(g=>{const v=gsum(p,g);return `<span>${esc(g.k)}</span><div class="track"><span style="width:${v/gmax*100}%;background:var(${g.v})"></span></div><span class="num">${fmt(v)}</span>`}).join('')}</div>
+   ${passportHtml(p)}
    <h3 style="font-size:20px">Points by month</h3>
    <div class="mbar">${mon.map((v,i)=>`<span style="height:${v/mmax*100}%" data-tip="${MON[i]}: ${fmt(v)} pts"></span>`).join('')}</div>
    <div class="mlab">${MON.map(m=>`<span>${m[0]}</span>`).join('')}</div>
    <div class="chips">${['all',...cats].map(c=>`<button data-c="${c}" aria-pressed="${c===catF}">${c==='all'?'Everything':esc(CAT[c]||c)}</button>`).join('')}</div>
    <table id="led"><thead><tr><th>Date</th><th>For</th><th class="num">Pts</th></tr></thead><tbody>${shown.map(r=>`<tr><td style="white-space:nowrap">${esc(r[0].slice(5))}</td><td><b>${esc(CAT[r[1]]||r[1])}</b><br><span class="note">${esc(r[3])}</span></td><td class="num">+${fmt(r[2])}</td></tr>`).join('')}</tbody></table>`;
+  layoutPassport();
   $('drawer').querySelector('.x').onclick=close;
   $('drawer').querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{catF=b.dataset.c;drawDetail(p)});
 }
