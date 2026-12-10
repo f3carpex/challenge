@@ -5,6 +5,7 @@ SELECT
   e.id AS event_id, e.start_date, e.start_time,
   e.region_org_id, e.region_name, e.ao_org_id, e.ao_name,
   e.series_name, e.name AS event_name,
+  e.location_name, e.location_latitude, e.location_longitude,
   a.user_id, a.f3_name, a.home_region_id, a.home_region_name,
   a.q_ind, a.coq_ind,
   e.pax_count, e.fng_count,

@@ -208,6 +208,20 @@ def score(df, cfg, designations, subs, pax_admin=None):
             elif conv:
                 ledger[uid].append([p["date"], "convergence", P["convergence"], label])
 
+    # ------------- 6-packs: 6+ posts in one Monday-Sunday week
+    if P.get("six_pack"):
+        for uid, ps in by_user.items():
+            weeks = defaultdict(list)
+            for p in ps:
+                if p["workout"]:
+                    d0 = date.fromisoformat(p["date"])
+                    weeks[d0 - timedelta(days=d0.weekday())].append(p["date"])
+            for monday, ds in sorted(weeks.items()):
+                if len(ds) >= 6:
+                    ds.sort()
+                    ledger[uid].append([ds[5], "six_pack", P["six_pack"],
+                                        f"6-pack: {len(ds)} posts, week of {monday.strftime('%b')} {monday.day}"])
+
     # ------------- monthly challenges (data rules)
     done = {}  # (uid, month) -> (date, how)
     for uid, ps in by_user.items():
@@ -279,7 +293,7 @@ def score(df, cfg, designations, subs, pax_admin=None):
             elif typ.startswith("csaup"):
                 ledger[uid].append([day, "csaup", P["csaup"], note or "CSAUP (form)"])
             elif typ.startswith("des") or "epic" in typ:
-                ledger[uid].append([day, "des", int(float(pts)) if not pd.isna(pts) else 1000, note or "Do Epic Shit"])
+                ledger[uid].append([day, "des", int(float(pts)) if not pd.isna(pts) else int(P.get("des", 250)), note or "Do Epic Shit"])
             else:
                 ledger[uid].append([day, "adjustment", int(float(pts)), note or "Adjustment"])
             if uid not in people.index:
@@ -330,6 +344,8 @@ def score(df, cfg, designations, subs, pax_admin=None):
             lat, lon = g["location_latitude"].dropna(), g["location_longitude"].dropna()
             if len(lat) and len(lon):
                 ao.update(lat=round(float(lat.median()), 5), lon=round(float(lon.median()), 5))
+        if "location_name" in g and g["location_name"].notna().any():
+            ao["place"] = str(g["location_name"].mode().iat[0])
         passport_aos.append(ao)
     passport_aos.sort(key=lambda a: a["name"].lower())
     pkeys = {a["key"] for a in passport_aos}
@@ -338,6 +354,17 @@ def score(df, cfg, designations, subs, pax_admin=None):
         for p in ps:  # already in date order
             if p["aokey"] in pkeys and p["aokey"] not in passport[uid]:
                 passport[uid][p["aokey"]] = p["date"]
+
+    excl = {norm(x) for x in cfg.get("all_aos_exclude", [])}
+    required = pkeys - excl
+    if P.get("all_carpex_aos") and required:
+        for uid, got in passport.items():
+            if uid in hidden or not required <= set(got):
+                continue
+            ledger[uid].append([max(got[k] for k in required), "all_aos", P["all_carpex_aos"],
+                                f"Posted at all {len(required)} Carpex AOs"])
+    for a in passport_aos:
+        a["required"] = a["key"] in required
 
     # ------------- Kotter watch (last post, from all history incl. prior year)
     K = cfg.get("kotter", {})
@@ -358,7 +385,7 @@ def score(df, cfg, designations, subs, pax_admin=None):
         kot[int(uid)] = dict(last=r["start_date"], days=days, last_ao=str(r.get("ao_name") or ""), flag=fl)
 
     # ------------- assemble output
-    cats = ["post", "q", "q_outside", "new_ao", "milestone", "convergence", "csaup", "challenge", "des", "adjustment"]
+    cats = ["post", "q", "q_outside", "new_ao", "milestone", "six_pack", "all_aos", "convergence", "csaup", "challenge", "des", "adjustment"]
     pax = []
     for uid, rows in ledger.items():
         rows.sort(key=lambda r: r[0])
