@@ -420,6 +420,7 @@ def score(df, cfg, designations, subs, pax_admin=None):
         generated=datetime.now(timezone.utc).isoformat(timespec="minutes"),
         year=year, through=through, region=home, points=P,
         form_url=str(cfg.get("form_url") or "").strip(),
+        map_tiles=cfg.get("map_tiles") or {},
         milestones=cfg["milestones"], pax=pax, monthly=monthly, passport_aos=passport_aos,
         kotter=dict(ref=ref.isoformat(), **{k: K.get(k) for k in ("yellow_days", "red_days", "regular_posts", "lookback_days")}),
         ledger={str(k): v for k, v in ledger.items()},

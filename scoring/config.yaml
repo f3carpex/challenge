@@ -35,6 +35,14 @@ milestones:
     200: 200
     250: 250
 
+# Street map under the AO passport. Swap the url to change map providers; no key needed for OSM.
+# dark: true tints the map black to match the page.
+map_tiles:
+  url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  max_zoom: 19
+  dark: true
+
 # Accounts that aren't people (region / placeholder accounts) — never scored
 ignore_pax: ["CARPEX"]
 
